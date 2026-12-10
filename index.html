@@ -1,0 +1,200 @@
+<title>Metabolic Metro</title>
+<meta name="claude:search" content="A transit-map game about cell metabolism. Students route food molecules (carbohydrates, fats, proteins) onto the right station of the cellular respiration line to earn ATP, then spend that ATP running trains backward to build fats, glycogen and amino acids, then solve diet and fermentation case files. Looks like a subway map with blue, tan and purple feeder lines.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday, learning game for 11th grade
+   IDEA a city transit map: food molecules are passengers boarding the respiration line
+   PICTURE the live metro map, stations light up as the train runs
+   COLOUR white, black ink, pathway line colours: blue carbs, tan fats, purple proteins, red acetyl CoA/CAC
+   TYPE Overpass 900 + Overpass (highway/transit signage)
+   LAYOUT laptop: title row, map full width, mission panel under; phone: map turns vertical */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121417);--ink:light-dark(#111418,#eef0f3);--mute:light-dark(#5b6270,#a3abb8);--panel:light-dark(#f3f4f6,#1c2026);--edge:light-dark(#d9dce1,#333a44);--carb:#2f8fd0;--fat:#e3a23b;--pro:#7b4fb3;--red:#d7352b;--ox:#5a2d82;--atp:#f5c400;--ok:light-dark(#1d7a3a,#5fd27f);--bad:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Overpass,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+header.wrap{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:end;justify-content:space-between}
+h1{font-weight:900;font-size:clamp(32px,5vw,48px);line-height:1.05;letter-spacing:-.02em;margin:0}
+.sub{color:var(--mute);margin:6px 0 0;max-width:60ch}
+.bank{display:flex;gap:10px;align-items:center;background:var(--ink);color:var(--bg);border-radius:999px;padding:8px 18px 8px 8px;font-weight:800;white-space:nowrap}
+.bank b{background:var(--atp);color:#111;border-radius:999px;padding:4px 12px;font-size:22px;font-variant-numeric:tabular-nums}
+.fig{position:relative;height:340px;margin-top:20px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+@media(max-width:600px){.fig{height:640px}}
+svg text{paint-order:stroke;stroke:var(--bg);stroke-width:4px;font-family:Overpass,sans-serif}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.tabs button{font:800 16px Overpass,sans-serif;padding:10px 18px;border-radius:999px;border:2px solid var(--ink);background:none;color:var(--ink);cursor:pointer;min-height:44px}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.panel{background:var(--panel);border:1px solid var(--edge);border-radius:14px;padding:clamp(16px,2.5vw,28px);margin-top:16px}
+.card{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:start}
+.badge{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;font:900 14px Overpass,system-ui,sans-serif;color:#fff;text-align:center;line-height:1}
+.card h2{margin:0;font-size:24px;line-height:1.15;font-weight:800}
+.card p{margin:4px 0 0}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.chips button{font:700 15px Overpass,sans-serif;min-height:44px;padding:8px 14px;border-radius:10px;border:2px solid var(--edge);background:var(--bg);color:var(--ink);cursor:pointer}
+.chips button:hover{border-color:var(--ink)}
+.chips button[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:var(--bg)}
+.chips button:disabled{opacity:.5;cursor:default}
+.go{font:800 16px Overpass;min-height:44px;padding:10px 20px;border-radius:10px;border:0;background:var(--red);color:#fff;cursor:pointer;margin-top:14px}
+.fb{margin-top:14px;padding:12px 14px;border-radius:10px;border-left:6px solid var(--edge);background:var(--bg)}
+.fb.ok{border-color:var(--ok)}.fb.bad{border-color:var(--bad)}
+.fb strong{display:block}
+.prog{color:var(--mute);font-weight:600;font-size:14px;margin-bottom:10px}
+details{margin-top:24px;border-top:2px solid var(--ink);padding-top:12px}
+summary{font-weight:800;font-size:20px;cursor:pointer}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(16em,1fr));gap:20px 32px}
+.notes h3{margin:12px 0 4px;font-size:17px}
+.notes ul,.notes ol{margin:0;padding-left:20px}
+.small{font-size:13px;color:var(--mute)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="band">
+<header class="wrap">
+ <div><h1>Metabolic Metro</h1>
+ <p class="sub">Every food molecule is a passenger. Board it at the right station to burn it for ATP, or run the trains backward to build what your cells need.</p></div>
+ <div class="bank" aria-live="polite">ATP bank <b id="atp">0</b></div>
+</header>
+<div class="wrap">
+ <div class="fig" id="map" role="img" aria-label="Metro map of metabolism: carbohydrate, fat and protein lines feed into glycolysis, acetyl CoA, the citric acid cycle and oxidative phosphorylation, which make ATP"></div>
+ <div class="tabs" role="group" aria-label="Missions">
+  <button data-m="0">1 · Fuel run</button><button data-m="1">2 · Build crew</button><button data-m="2">3 · Case files</button>
+ </div>
+ <div class="panel" id="panel"></div>
+ <p class="small">ATP values are game units, scaled so that a gram of fat pays more than twice what a gram of carbohydrate pays.</p>
+
+ <details>
+  <summary>Teacher notes</summary>
+  <div class="notes">
+   <div><h3>Running it (35–45 min)</h3><ol><li>Pairs, one device. Mission 1 earns ATP; Mission 2 spends it, so the order matters.</li><li>Pause after Mission 1: "Where does each class of food get on the line?" Students sketch the breakdown pathways from memory (STOP 1 on the worksheet).</li><li>Pause after Mission 2: put the breakdown and biosynthesis pathway diagrams side by side (STOP 2). Same stations, trains run the other way, and the reverse trip costs ATP.</li><li>Case files as a think-pair-share, then the worksheet exit ticket.</li></ol></div>
+   <div><h3>Unplugged extension: human metro</h3><ul><li>Tape six station signs across the room (Glucose, G3P, Pyruvate, Acetyl CoA, Citric Acid Cycle, Ox Phos).</li><li>Hand out passenger cards (starch, glycerol, fatty acid, alanine…). Students walk to their boarding station, then down the line, collecting a yellow ATP chip at glycolysis, the cycle and Ox Phos.</li><li>Round 2: hand out build orders. Students start at a station and walk backward, paying ATP chips to get off.</li></ul></div>
+   <div><h3>Key ideas to listen for</h3><ul><li>Carbs, fats and proteins all funnel into one shared pathway.</li><li>Glycerol enters at G3P; fatty acids enter as acetyl CoA; amino groups are stripped and leave in urine.</li><li>Glycolysis and the citric acid cycle are interchanges: intermediates leave the line to build molecules.</li><li>Breakdown releases ATP; biosynthesis spends it. Feedback inhibition balances both.</li></ul></div>
+  </div>
+ </details>
+</div>
+</div>
+
+<script>
+{
+const ST={glucose:{n:'Glucose',c:'var(--carb)'},g3p:{n:'G3P',c:'var(--carb)'},pyruvate:{n:'Pyruvate',c:'var(--carb)'},acetyl:{n:'Acetyl CoA',c:'var(--red)'},cac:{n:'Citric Acid Cycle',c:'var(--red)'},oxphos:{n:'Ox Phos',c:'var(--ox)'}};
+const LINE=['glucose','g3p','pyruvate','acetyl','cac','oxphos'];
+const PASS=[
+ {who:'Starch',from:'Mashed potatoes',cls:'carb',ans:'glucose',atp:10,why:'Digestive enzymes hydrolyze starch into glucose, which boards at the very start of glycolysis.'},
+ {who:'Glycerol',from:'Fat in a peanut',cls:'fat',ans:'g3p',atp:5,why:'Glycerol is converted to G3P, an intermediate halfway through glycolysis.'},
+ {who:'Fatty acid',from:'Fat in a peanut',cls:'fat',ans:'acetyl',atp:22,why:'Fatty acids are chopped into two-carbon fragments that enter as acetyl CoA. Lots of H atoms means lots of energy-rich electrons.'},
+ {who:'Glycogen',from:'Your liver, between meals',cls:'carb',ans:'glucose',atp:10,why:'Stored glycogen is hydrolyzed back to glucose to fuel cells between meals.'},
+ {who:'Alanine',from:'Protein in a peanut',cls:'pro',ans:'pyruvate',atp:8,why:'Enzymes convert some excess amino acids into glycolysis intermediates such as pyruvate.'},
+ {who:'Amino group',from:'Stripped off an amino acid',cls:'pro',ans:'exit',atp:0,why:'Amino groups carry nitrogen, not usable fuel. They are removed and later disposed of in urine.'},
+ {who:'Glutamate',from:'Protein in cheese',cls:'pro',ans:'cac',atp:8,why:'Some amino acids become citric acid cycle intermediates and join the loop directly.'},
+ {who:'Sucrose',from:'A sports drink',cls:'carb',ans:'glucose',atp:10,why:'Sucrose is a disaccharide; split it and the sugars are funneled into glycolysis.'}];
+const ORD=[
+ {what:'Fat for long-term storage',for:'An adipose cell after a big meal',cost:12,all:['acetyl','g3p'],any:[],ok:['acetyl','g3p'],why:'Fatty acids are built from acetyl CoA and glycerol from G3P. That is how excess sugar becomes stored fat.'},
+ {what:'Glucose to restock glycogen',for:'A liver cell after a workout',cost:10,all:['pyruvate'],any:[],ok:['pyruvate','g3p','glucose'],why:'Glucose synthesis runs the glycolysis line in reverse: pyruvate → G3P → glucose, then glucose is linked into glycogen.'},
+ {what:'An amino acid missing from your diet',for:'A growing muscle cell',cost:6,all:['amino'],any:['pyruvate','acetyl','cac'],ok:['amino','pyruvate','acetyl','cac'],why:'Cells take a carbon skeleton from pyruvate, acetyl CoA or the citric acid cycle and attach an amino group.'},
+ {what:'Muscle protein from dietary amino acids',for:'Bicep repair after lifting',cost:4,all:['direct'],any:[],ok:['direct'],why:'Amino acids from food can be incorporated directly into proteins. No conversion trip needed, only ATP to link them.'}];
+const CASES=[
+ {q:'Jordan eats a low-fat but very high-sugar diet and still gains body fat. How?',o:['Sugar molecules are stored unchanged inside fat cells','Excess glucose is broken down to G3P and acetyl CoA, which are used to build glycerol and fatty acids','Fat is absorbed from the air','The body cannot use sugar for anything else'],a:1,why:'G3P and acetyl CoA are shared stations. When calories exceed need, cells use them to build fats.'},
+ {q:'Could a person survive on a diet of almost all fat and protein, with very little sugar?',o:['No, glycolysis needs dietary glucose to run','Yes, fats and proteins break down into molecules that enter glycolysis and the citric acid cycle','Yes, but only through fermentation','No, proteins can only build muscle'],a:1,why:'Glycerol, fatty acids and amino acids all board the same line and are used to make ATP.'},
+ {q:'A glucose-fed yeast cell moves from aerobic to anaerobic conditions. To keep making ATP at the same rate, its glucose use must…',o:['Stay the same','Double','Rise about 16 times','Drop to zero'],a:2,why:'Fermentation makes 2 ATP per glucose versus about 32 for cellular respiration, so it needs about 16× the glucose.'},
+ {q:'ATP piles up in a cell. What happens to cellular respiration?',o:['ATP inhibits an early glycolysis enzyme, slowing respiration','Respiration speeds up to use the ATP','The cell switches to fermentation','Nothing; respiration is never regulated'],a:0,why:'Feedback inhibition: the end product shuts down an early step. A buildup of ADP activates that same enzyme.'},
+ {q:'Why is glycolysis thought to be one of the oldest metabolic pathways?',o:['It needs mitochondria','It requires oxygen','It occurs in nearly all cells, needs no O₂ and no membrane-bound organelle','It only occurs in animals'],a:2,why:'Early prokaryotes made ATP before O₂ accumulated (~2.7 billion years ago), and glycolysis runs in the cytoplasm.'},
+ {q:'Gram for gram, why is fat such a dense fuel?',o:['It contains many H atoms and therefore many energy-rich electrons','It skips the citric acid cycle','It is digested faster than sugar','It makes ATP without oxygen'],a:0,why:'A gram of fat yields more than twice the ATP of a gram of carbohydrate, which is also why losing stored fat is hard.'}];
+const COL={carb:'var(--carb)',fat:'var(--fat)',pro:'var(--pro)'};
+let S={m:0,atp:0,p:0,o:0,c:0,sel:[],fb:null,lit:[],dir:1,score:0};
+const map=document.getElementById('map'),panel=document.getElementById('panel'),atpEl=document.getElementById('atp');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+
+function pos(W,H){
+ const v=W<600,P={};
+ LINE.forEach((k,i)=>{const t=i/(LINE.length-1);P[k]=v?{x:W*.56,y:70+t*(H-170)}:{x:60+t*(W-170),y:H*.6}});
+ P.atp=v?{x:W*.56,y:H-36}:{x:W-44,y:H*.6};
+ P.carb=v?{x:W*.12,y:30}:{x:60,y:34};
+ P.fat=v?{x:W*.12,y:P.g3p.y+((P.acetyl.y-P.g3p.y)/2)}:{x:(P.g3p.x+P.acetyl.x)/2,y:34};
+ P.pro=v?{x:W*.12,y:P.cac.y}:{x:(P.pyruvate.x+P.cac.x)/2+40,y:34};
+ return {P,v};
+}
+function draw(){
+ const W=map.clientWidth,H=map.clientHeight,{P,v}=pos(W,H);
+ const feed=(a,b,c,o=0)=>{const A=P[a],B=P[b];return v?`<path d="M${A.x+30} ${A.y+o} C${(A.x+B.x)/2} ${A.y+o},${(A.x+B.x)/2} ${B.y},${B.x-9} ${B.y}" stroke="${c}" stroke-width="7" fill="none" stroke-linecap="round"/>`:`<path d="M${A.x+o} ${A.y+14} C${A.x+o} ${(A.y+B.y)/2},${B.x} ${(A.y+B.y)/2},${B.x} ${B.y-9}" stroke="${c}" stroke-width="7" fill="none" stroke-linecap="round"/>`};
+ let s='';
+ s+=feed('carb','glucose','var(--carb)');
+ s+=feed('fat','g3p','var(--fat)',-10)+feed('fat','acetyl','var(--fat)',10);
+ s+=feed('pro','pyruvate','var(--pro)',-16)+feed('pro','acetyl','var(--pro)',0)+feed('pro','cac','var(--pro)',16);
+ for(let i=0;i<LINE.length-1;i++){const a=P[LINE[i]],b=P[LINE[i+1]];s+=`<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${i<2?'var(--carb)':i<4?'var(--red)':'var(--ox)'}" stroke-width="12" stroke-linecap="round"/>`}
+ const o=P.oxphos;s+=`<line x1="${o.x}" y1="${o.y}" x2="${P.atp.x}" y2="${P.atp.y}" stroke="var(--ox)" stroke-width="12" stroke-dasharray="2 14" stroke-linecap="round"/>`;
+ const cc=P.cac;s+=`<circle cx="${cc.x}" cy="${cc.y}" r="30" fill="none" stroke="var(--red)" stroke-width="7" stroke-dasharray="40 10"/>`;
+ LINE.forEach(k=>{const p=P[k],on=S.lit.includes(k),sel=S.sel.includes(k);
+  s+=`<g style="cursor:pointer" data-st="${k}"><circle cx="${p.x}" cy="${p.y}" r="${on?17:13}" fill="${on?'var(--atp)':'var(--bg)'}" stroke="${sel?'var(--ink)':ST[k].c}" stroke-width="${sel?7:5}" style="transition:r .2s,fill .2s"/>`;
+  const lab=ST[k].n;
+  s+=v?`<text x="${p.x+28}" y="${p.y+5}" font-size="16" font-weight="800" fill="var(--ink)">${lab}</text>`:`<text x="${p.x}" y="${p.y+(k==='cac'?52:40)}" font-size="15" font-weight="800" fill="var(--ink)" text-anchor="middle">${k==='cac'?'Citric Acid':lab}</text>${k==='cac'?`<text x="${p.x}" y="${p.y+70}" font-size="15" font-weight="800" fill="var(--ink)" text-anchor="middle">Cycle</text>`:''}`;
+  s+='</g>'});
+ const at=P.atp,lit=S.lit.includes('atp');
+ s+=`<polygon points="${Array.from({length:16},(_,i)=>{const r=i%2?14:(lit?30:24),t=i*Math.PI/8;return (at.x+r*Math.cos(t))+','+(at.y+r*Math.sin(t))}).join(' ')}" fill="var(--atp)" stroke="#b58900" stroke-width="2"/><text x="${at.x}" y="${at.y+5}" font-size="13" font-weight="900" fill="#111" text-anchor="middle" style="stroke:none">ATP</text>`;
+ [['carb','Carbohydrates','var(--carb)'],['fat','Fats','var(--fat)'],['pro','Proteins','var(--pro)']].forEach(([k,n,c])=>{const p=P[k];const w=n.length*9+20;
+  s+=`<rect x="${v?p.x-6:p.x-w/2}" y="${p.y-14}" width="${w}" height="28" rx="6" fill="${c}"/><text x="${v?p.x-6+w/2:p.x}" y="${p.y+5}" font-size="14" font-weight="800" fill="#fff" text-anchor="middle" style="stroke:none">${n}</text>`});
+ if(v){s+=`<text x="${P.glucose.x+28}" y="${P.glucose.y-20}" font-size="13" fill="var(--mute)">Glycolysis ↓</text>`}else{s+=`<text x="${(P.glucose.x+P.g3p.x)/2}" y="${P.glucose.y-18}" font-size="13" fill="var(--mute)" text-anchor="middle">Glycolysis</text>`}
+ s+=`<text x="${v?16:W/2}" y="${H-8}" font-size="13" fill="var(--mute)" ${v?'':'text-anchor="middle"'}>${S.dir>0?'Trains run toward ATP: breakdown releases energy':'Trains run backward: building costs ATP'}</text>`;
+ map.innerHTML=`<svg viewBox="0 0 ${W} ${H}">${s}</svg>`;
+}
+const ro=new ResizeObserver(draw);ro.observe(map);
+map.addEventListener('click',e=>{const g=e.target.closest('[data-st]');if(g)choose(g.dataset.st)});
+
+function runTrain(from,to,done){
+ const i=LINE.indexOf(from),j=to==='atp'?LINE.length:LINE.indexOf(to);const path=[];
+ if(to==='atp'){for(let k=i;k<LINE.length;k++)path.push(LINE[k]);path.push('atp')}else{for(let k=i;k>=j;k--)path.push(LINE[k])}
+ S.lit=[];let n=0;const step=()=>{if(n<path.length){S.lit.push(path[n++]);draw();setTimeout(step,matchMedia('(prefers-reduced-motion:reduce)').matches?0:260)}else{setTimeout(()=>{S.lit=[];draw();done&&done()},500)}};step();
+}
+function chips(list,multi){return '<div class="chips">'+list.map(([k,n])=>`<button data-c="${k}" aria-pressed="${S.sel.includes(k)}">${esc(n)}</button>`).join('')+'</div>'}
+const lineChips=LINE.map(k=>[k,ST[k].n]);
+
+function render(){
+ document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.m===S.m));
+ atpEl.textContent=S.atp;S.dir=S.m===1?-1:1;
+ let h='';
+ if(S.m===0){
+  if(S.p>=PASS.length){h=`<h2 style="margin:0">All passengers delivered</h2><p>You banked <b>${S.atp} ATP</b>. Notice how every food class funneled into one shared line. Now spend that ATP in Mission 2.</p><button class="go" data-act="m1">Go to Build crew</button> <button class="go" style="background:var(--ink);color:var(--bg)" data-act="rp">Replay</button>`}
+  else{const p=PASS[S.p];
+  h=`<div class="prog">Passenger ${S.p+1} of ${PASS.length} · Where does this molecule board the line?</div><div class="card"><div class="badge" style="background:${COL[p.cls]}">${esc(p.who.split(' ')[0])}</div><div><h2>${esc(p.who)}</h2><p>From: ${esc(p.from)}</p></div></div>`+chips([...lineChips,['exit','Exit to urine']]);}
+ }else if(S.m===1){
+  if(S.o>=ORD.length){h=`<h2 style="margin:0">Every order built</h2><p>Same stations as Mission 1, trains running the other way. Glycolysis and the citric acid cycle are interchanges: molecules can get on to be burned or get off to be built.</p><button class="go" data-act="m2">Go to Case files</button>`}
+  else{const o=ORD[S.o];
+  h=`<div class="prog">Order ${S.o+1} of ${ORD.length} · Costs ${o.cost} ATP · Pick every station the raw materials leave from, then build.</div><div class="card"><div class="badge" style="background:var(--ink);color:var(--bg)">${o.cost}<br>ATP</div><div><h2>${esc(o.what)}</h2><p>For: ${esc(o.for)}</p></div></div>`+chips([...lineChips,['amino','+ Amino group'],['direct','Use directly, no conversion']])+`<button class="go" data-act="build">Build it</button>`;}
+ }else{
+  if(S.c>=CASES.length){h=`<h2 style="margin:0">Case files closed</h2><p>You solved <b>${S.score} of ${CASES.length}</b> on the first try.</p><button class="go" data-act="rc">Reopen cases</button>`}
+  else{const c=CASES[S.c];
+  h=`<div class="prog">Case ${S.c+1} of ${CASES.length}</div><h2 style="margin:0;font-size:22px;line-height:1.25">${esc(c.q)}</h2>`+chips(c.o.map((t,i)=>['o'+i,t]));}
+ }
+ if(S.fb)h+=`<div class="fb ${S.fb.ok?'ok':'bad'}"><strong>${esc(S.fb.t)}</strong>${esc(S.fb.w)}</div>`+(S.fb.next?`<button class="go" data-act="next">Next</button>`:'');
+ panel.innerHTML=h;draw();
+}
+function choose(k){
+ if(S.m===0&&S.p<PASS.length&&!(S.fb&&S.fb.next)){const p=PASS[S.p];
+  if(k===p.ans){S.fb={ok:1,t:p.atp?`All aboard! +${p.atp} ATP`:'Correct exit. No ATP from this one.',w:p.why,next:1};
+   if(p.atp){S.atp+=p.atp;runTrain(k,'atp',render)}render()}
+  else{S.fb={ok:0,t:'Wrong platform. Try again.',w:p.cls==='fat'?'Hint: fats split into two parts that board at different stations.':p.cls==='pro'?'Hint: amino acids can become several different intermediates.':'Hint: what do digestive enzymes turn this into?'};render()}}
+ else if(S.m===1&&S.o<ORD.length&&!(S.fb&&S.fb.next)){S.sel=S.sel.includes(k)?S.sel.filter(x=>x!==k):[...S.sel,k];S.fb=null;render()}
+ else if(S.m===2&&S.c<CASES.length&&!(S.fb&&S.fb.next)&&k[0]==='o'){const c=CASES[S.c],i=+k.slice(1);
+  if(i===c.a){if(!S.fb)S.score++;S.fb={ok:1,t:'Case solved.',w:c.why,next:1}}else S.fb={ok:0,t:'Not quite. Think about where each molecule gets on or off the line.',w:''};render()}
+}
+function build(){const o=ORD[S.o],sel=S.sel;
+ const okAll=o.all.every(x=>sel.includes(x)),okAny=!o.any.length||o.any.some(x=>sel.includes(x)),clean=sel.every(x=>o.ok.includes(x));
+ if(!sel.length){S.fb={ok:0,t:'Pick at least one station.',w:''};return render()}
+ if(S.atp<o.cost){S.fb={ok:0,t:`Not enough ATP (need ${o.cost}).`,w:'Biosynthesis is energy-requiring. Go back to Mission 1 and burn some fuel.'};return render()}
+ if(okAll&&okAny&&clean){S.atp-=o.cost;S.fb={ok:1,t:`Built! −${o.cost} ATP`,w:o.why,next:1};const st=sel.find(x=>LINE.includes(x));if(st)runTrain('oxphos',st,null);render()}
+ else{S.fb={ok:0,t:'The build failed.',w:okAll&&okAny?'You picked a station that does not supply this molecule.':'Something is missing. Which stations supply every part of this molecule?'};render()}}
+panel.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.c)return choose(b.dataset.c);
+ const a=b.dataset.act;
+ if(a==='next'){if(S.m===0)S.p++;else if(S.m===1){S.o++;S.sel=[]}else S.c++;S.fb=null;render()}
+ if(a==='build')build();
+ if(a==='m1'){S.m=1;S.fb=null;render()}if(a==='m2'){S.m=2;S.fb=null;render()}
+ if(a==='rp'){S.p=0;S.fb=null;render()}if(a==='rc'){S.c=0;S.score=0;S.fb=null;render()}});
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.m=+b.dataset.m;S.fb=null;S.sel=[];S.lit=[];render()});
+window.claude?.hot?.snapshot?.(()=>({...S,lit:[]}));
+const start=d=>{if(d&&typeof d.atp==='number')S={...S,...d};render()};
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
